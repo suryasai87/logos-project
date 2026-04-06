@@ -37,3 +37,4 @@ Thumbs.db
 # Build
 sbom.json
 dist/
+logos-server

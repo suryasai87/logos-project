@@ -1,26 +1,14 @@
 // Copyright 2024 The LOGOS Authors
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// SPDX-License-Identifier: Apache-2.0
 
-// Package main is a server-only entry point for LOGOS.
-//
-// It starts the HTTP server directly, bypassing the cobra CLI. This is
-// intended for container / Databricks Apps deployments where a single
-// binary should start serving immediately without subcommand dispatch.
 package main
 
 import (
 	"context"
+	"embed"
+	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
@@ -29,14 +17,38 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/logos-project/logos/internal/version"
+	"github.com/logos-project/logos/pkg/api/rest"
+	"github.com/logos-project/logos/pkg/ontology/model"
+	"github.com/logos-project/logos/pkg/storage"
+	"github.com/logos-project/logos/pkg/storage/memory"
 )
 
-func main() {
-	addr := envOrDefault("LOGOS_ADDR", ":8080")
+//go:embed static
+var staticFiles embed.FS
 
+func main() {
+	addr := envOrDefault("LOGOS_ADDR", ":8000")
 	fmt.Printf("LOGOS server %s starting...\n", version.Short())
 
-	router := newServerRouter()
+	ontoStore := memory.NewOntologyStore()
+	loadSampleData(ontoStore)
+
+	apiServer := rest.NewServer(
+		&storeAdapter{s: ontoStore},
+		&auditAdapter{},
+		rest.DefaultConfig(),
+	)
+
+	router := mux.NewRouter()
+	apiServer.RegisterRoutes(router)
+
+	staticFS, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		fmt.Println("No embedded UI, API-only mode")
+	} else {
+		fh := http.FileServer(http.FS(staticFS))
+		router.PathPrefix("/").Handler(spaHandler{staticFS: staticFS, fileServer: fh})
+	}
 
 	srv := &http.Server{
 		Addr:         addr,
@@ -46,7 +58,6 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	// Start server in a goroutine.
 	errCh := make(chan error, 1)
 	go func() {
 		fmt.Printf("Listening on %s\n", addr)
@@ -56,79 +67,87 @@ func main() {
 		close(errCh)
 	}()
 
-	// Block until SIGINT or SIGTERM.
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-
 	select {
 	case sig := <-quit:
-		fmt.Printf("\nReceived %s, shutting down gracefully...\n", sig)
+		fmt.Printf("\nReceived %s, shutting down...\n", sig)
 	case err := <-errCh:
 		fmt.Fprintf(os.Stderr, "Server error: %v\n", err)
 		os.Exit(1)
 	}
-
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-
-	if err := srv.Shutdown(ctx); err != nil {
-		fmt.Fprintf(os.Stderr, "Graceful shutdown failed: %v\n", err)
-		os.Exit(1)
-	}
-
+	_ = srv.Shutdown(ctx)
 	fmt.Println("Server stopped.")
 }
 
-// newServerRouter builds the same API routes as the CLI serve command.
-func newServerRouter() *mux.Router {
-	r := mux.NewRouter()
-
-	r.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintln(w, `{"status":"ok"}`)
-	}).Methods(http.MethodGet)
-
-	r.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintln(w, `{"status":"ready"}`)
-	}).Methods(http.MethodGet)
-
-	api := r.PathPrefix("/api/v1").Subrouter()
-
-	api.HandleFunc("/version", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"version":%q,"commit":%q,"date":%q}`+"\n",
-			version.Version, version.Commit, version.Date)
-	}).Methods(http.MethodGet)
-
-	// Ontology CRUD stubs.
-	api.HandleFunc("/ontologies", stubJSON(http.StatusOK, `{"ontologies":[],"total":0}`)).Methods(http.MethodGet)
-	api.HandleFunc("/ontologies", stubJSON(http.StatusCreated, `{"message":"ontology created (stub)"}`)).Methods(http.MethodPost)
-	api.HandleFunc("/ontologies/{id}", stubJSON(http.StatusOK, `{"message":"ontology retrieved (stub)"}`)).Methods(http.MethodGet)
-	api.HandleFunc("/ontologies/{id}", stubJSON(http.StatusOK, `{"message":"ontology updated (stub)"}`)).Methods(http.MethodPut)
-	api.HandleFunc("/ontologies/{id}", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	}).Methods(http.MethodDelete)
-
-	// Validation stub.
-	api.HandleFunc("/ontologies/{id}/validate", stubJSON(http.StatusOK, `{"valid":true,"errors":[]}`)).Methods(http.MethodPost)
-
-	// SPARQL stub.
-	api.HandleFunc("/sparql", stubJSON(http.StatusNotImplemented, `{"message":"SPARQL engine not yet implemented"}`)).Methods(http.MethodPost)
-
-	return r
+type spaHandler struct {
+	staticFS   fs.FS
+	fileServer http.Handler
 }
 
-// stubJSON returns a handler that writes a fixed JSON response.
-func stubJSON(status int, body string) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(status)
-		fmt.Fprintln(w, body)
+func (h spaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	path := r.URL.Path
+	if path == "/" {
+		path = "index.html"
+	} else if len(path) > 0 && path[0] == '/' {
+		path = path[1:]
 	}
+	if _, err := fs.Stat(h.staticFS, path); err == nil {
+		h.fileServer.ServeHTTP(w, r)
+		return
+	}
+	r.URL.Path = "/"
+	h.fileServer.ServeHTTP(w, r)
 }
 
-// envOrDefault reads an environment variable, returning a default if unset.
+func loadSampleData(store *memory.OntologyStore) {
+	ctx := context.Background()
+	data, err := os.ReadFile("examples/healthcare/ontology.json")
+	if err != nil {
+		data, err = os.ReadFile("/app/examples/healthcare/ontology.json")
+		if err != nil {
+			fmt.Println("No sample data found, starting empty")
+			return
+		}
+	}
+	var onto model.Ontology
+	if err := json.Unmarshal(data, &onto); err != nil {
+		fmt.Printf("Warning: bad sample ontology: %v\n", err)
+		return
+	}
+	if err := store.Create(ctx, &onto); err != nil {
+		fmt.Printf("Warning: could not load sample: %v\n", err)
+		return
+	}
+	fmt.Printf("Loaded: %s (v%s)\n", onto.Name, onto.Version.String())
+}
+
+type storeAdapter struct{ s *memory.OntologyStore }
+
+func (a *storeAdapter) List(ctx context.Context) ([]*model.Ontology, error) {
+	return a.s.List(ctx, storage.OntologyFilter{})
+}
+func (a *storeAdapter) Get(ctx context.Context, id string) (*model.Ontology, error) {
+	return a.s.Get(ctx, id)
+}
+func (a *storeAdapter) Create(ctx context.Context, o *model.Ontology) error {
+	return a.s.Create(ctx, o)
+}
+func (a *storeAdapter) Update(ctx context.Context, o *model.Ontology) error {
+	return a.s.Update(ctx, o)
+}
+func (a *storeAdapter) Delete(ctx context.Context, id string) error {
+	return a.s.Delete(ctx, id)
+}
+
+type auditAdapter struct{}
+
+func (a *auditAdapter) Query(_ context.Context, _ rest.AuditFilter) ([]rest.AuditEntry, error) {
+	return []rest.AuditEntry{}, nil
+}
+
 func envOrDefault(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
