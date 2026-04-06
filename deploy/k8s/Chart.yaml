@@ -1,0 +1,16 @@
+# Copyright 2024 The LOGOS Authors
+# Licensed under the Apache License, Version 2.0
+
+apiVersion: v2
+name: logos
+description: LOGOS - Language-Oriented Graph Operating System
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - graph
+  - knowledge-graph
+  - databricks
+maintainers:
+  - name: LOGOS Authors
+    url: https://github.com/logos-project/logos

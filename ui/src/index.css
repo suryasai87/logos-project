@@ -1,0 +1,70 @@
+/* Copyright 2024 LOGOS Project
+   Licensed under the Apache License, Version 2.0 */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --logos-primary: 99 102 241;
+    --logos-secondary: 16 185 129;
+    --logos-accent: 245 158 11;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(71 85 105) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(71 85 105);
+    border-radius: 3px;
+  }
+}
+
+@layer components {
+  .logos-card {
+    @apply rounded-xl border border-dark-700 bg-dark-800/50 backdrop-blur-sm;
+  }
+
+  .logos-glow-primary {
+    box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+  }
+
+  .logos-glow-secondary {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+  }
+
+  .logos-glow-accent {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+  }
+
+  .logos-gradient-text {
+    @apply bg-gradient-to-r from-primary-400 via-secondary-400 to-accent-400 bg-clip-text text-transparent;
+  }
+}
+
+@layer components {
+  /* SPARQL syntax highlighting */
+  .sparql-keyword { color: rgb(129 140 248); font-weight: 600; }  /* indigo-400 */
+  .sparql-variable { color: rgb(52 211 153); }                    /* emerald-400 */
+  .sparql-iri { color: rgb(251 191 36); }                         /* amber-400 */
+  .sparql-string { color: rgb(244 114 182); }                     /* pink-400 */
+  .sparql-comment { color: rgb(100 116 139); font-style: italic; } /* slate-500 */
+
+  /* SQL syntax highlighting */
+  .sql-keyword { color: rgb(129 140 248); font-weight: 600; }
+  .sql-string { color: rgb(244 114 182); }
+  .sql-number { color: rgb(251 191 36); }
+  .sql-comment { color: rgb(100 116 139); font-style: italic; }
+}

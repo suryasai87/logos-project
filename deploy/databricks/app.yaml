@@ -1,0 +1,17 @@
+# Copyright 2024 The LOGOS Authors
+# Licensed under the Apache License, Version 2.0
+
+command:
+  - "./logos-server"
+  - "--config"
+  - "/app/config.yaml"
+
+env:
+  - name: LOGOS_CATALOG
+    value: logos_data
+  - name: LOGOS_SCHEMA
+    value: logos
+  - name: LOGOS_DATABRICKS_HOST
+    valueFrom: databricks
+
+port: 8000

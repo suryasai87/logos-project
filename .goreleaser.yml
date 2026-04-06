@@ -1,0 +1,58 @@
+version: 2
+project_name: logos
+
+builds:
+  - id: logos
+    main: ./cmd/logos
+    binary: logos
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+      - -X github.com/logos-project/logos/internal/version.Version={{.Version}}
+      - -X github.com/logos-project/logos/internal/version.Commit={{.Commit}}
+      - -X github.com/logos-project/logos/internal/version.Date={{.Date}}
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+  - id: logos-server
+    main: ./cmd/logos-server
+    binary: logos-server
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - format: tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+
+signs:
+  - cmd: cosign
+    args:
+      - sign-blob
+      - "--output-signature=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum

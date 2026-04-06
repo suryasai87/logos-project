@@ -1,0 +1,56 @@
+# Copyright 2024 The LOGOS Authors
+# Licensed under the Apache License, Version 2.0
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/logos-project/logos
+  tag: ""  # Defaults to Chart.appVersion
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: logos.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+env:
+  LOGOS_SERVER_HOST: "0.0.0.0"
+  LOGOS_SERVER_PORT: "8080"
+  LOGOS_LOG_LEVEL: "info"
+  LOGOS_LOG_FORMAT: "json"
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 15
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 3
+  periodSeconds: 10
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

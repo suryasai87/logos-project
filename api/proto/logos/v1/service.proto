@@ -1,0 +1,211 @@
+// Copyright 2026 The LOGOS Authors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package logos.v1;
+
+option go_package = "github.com/logos-project/logos/api/proto/logos/v1";
+
+import "google/protobuf/timestamp.proto";
+import "logos/v1/ontology.proto";
+
+// ─── OntologyService ────────────────────────────────────────────────────────
+
+service OntologyService {
+  // Create a new ontology.
+  rpc CreateOntology(CreateOntologyRequest) returns (CreateOntologyResponse);
+
+  // Retrieve an ontology by ID.
+  rpc GetOntology(GetOntologyRequest) returns (GetOntologyResponse);
+
+  // Update an existing ontology.
+  rpc UpdateOntology(UpdateOntologyRequest) returns (UpdateOntologyResponse);
+
+  // Delete an ontology by ID.
+  rpc DeleteOntology(DeleteOntologyRequest) returns (DeleteOntologyResponse);
+
+  // List ontologies with optional filtering.
+  rpc ListOntologies(ListOntologiesRequest) returns (ListOntologiesResponse);
+
+  // Search for entities across ontologies.
+  rpc SearchEntities(SearchEntitiesRequest) returns (SearchEntitiesResponse);
+}
+
+// ─── SPARQLService ──────────────────────────────────────────────────────────
+
+service SPARQLService {
+  // Execute a SPARQL query against the knowledge graph.
+  rpc ExecuteQuery(ExecuteQueryRequest) returns (ExecuteQueryResponse);
+
+  // Translate a SPARQL query to the underlying SQL representation.
+  rpc TranslateQuery(TranslateQueryRequest) returns (TranslateQueryResponse);
+}
+
+// ─── GovernanceService ──────────────────────────────────────────────────────
+
+service GovernanceService {
+  // Check an entity or operation for compliance against governance rules.
+  rpc CheckCompliance(CheckComplianceRequest) returns (CheckComplianceResponse);
+
+  // Retrieve the audit trail for an entity or ontology.
+  rpc GetAuditTrail(GetAuditTrailRequest) returns (GetAuditTrailResponse);
+}
+
+// ─── OntologyService Request/Response ───────────────────────────────────────
+
+message CreateOntologyRequest {
+  Ontology ontology = 1;
+}
+
+message CreateOntologyResponse {
+  Ontology ontology = 1;
+}
+
+message GetOntologyRequest {
+  string id      = 1;
+  string version = 2; // Optional: specific version string; empty = latest.
+}
+
+message GetOntologyResponse {
+  Ontology ontology = 1;
+}
+
+message UpdateOntologyRequest {
+  Ontology ontology   = 1;
+  bool     force      = 2; // Skip version conflict check.
+}
+
+message UpdateOntologyResponse {
+  Ontology ontology = 1;
+}
+
+message DeleteOntologyRequest {
+  string id   = 1;
+  bool   hard = 2; // Hard-delete vs soft-delete.
+}
+
+message DeleteOntologyResponse {
+  bool deleted = 1;
+}
+
+message ListOntologiesRequest {
+  string namespace  = 1; // Filter by namespace.
+  int32  page_size  = 2;
+  string page_token = 3;
+}
+
+message ListOntologiesResponse {
+  repeated Ontology ontologies     = 1;
+  string            next_page_token = 2;
+  int32             total_count     = 3;
+}
+
+message SearchEntitiesRequest {
+  string query        = 1; // Free-text or structured search expression.
+  string ontology_id  = 2; // Scope to a single ontology (optional).
+  string entity_type  = 3; // Filter by entity type name (optional).
+  int32  page_size    = 4;
+  string page_token   = 5;
+}
+
+message SearchEntitiesResponse {
+  repeated EntityResult results         = 1;
+  string                next_page_token = 2;
+  int32                 total_count     = 3;
+}
+
+message EntityResult {
+  string              ontology_id = 1;
+  string              entity_type = 2;
+  string              entity_id   = 3;
+  map<string, string> properties  = 4;
+  float               score       = 5;
+}
+
+// ─── SPARQLService Request/Response ─────────────────────────────────────────
+
+message ExecuteQueryRequest {
+  string query       = 1; // SPARQL query string.
+  string ontology_id = 2; // Target ontology.
+  int32  timeout_ms  = 3; // Query timeout in milliseconds.
+  int32  max_results = 4;
+}
+
+message ExecuteQueryResponse {
+  repeated string   columns = 1;
+  repeated QueryRow rows    = 2;
+  int64             elapsed_ms = 3;
+}
+
+message QueryRow {
+  repeated string values = 1;
+}
+
+message TranslateQueryRequest {
+  string query       = 1; // SPARQL query to translate.
+  string ontology_id = 2;
+}
+
+message TranslateQueryResponse {
+  string sql            = 1; // Translated SQL.
+  string execution_plan = 2; // Optional explain plan.
+}
+
+// ─── GovernanceService Request/Response ─────────────────────────────────────
+
+message CheckComplianceRequest {
+  string ontology_id = 1;
+  string entity_type = 2; // Entity type to check.
+  string entity_id   = 3; // Specific entity instance (optional).
+  repeated string rule_ids = 4; // Subset of rules; empty = all.
+}
+
+message CheckComplianceResponse {
+  bool                      compliant  = 1;
+  repeated ComplianceResult violations = 2;
+}
+
+message ComplianceResult {
+  string   rule_id     = 1;
+  string   rule_name   = 2;
+  Severity severity    = 3;
+  string   message     = 4;
+  string   entity_id   = 5;
+  string   entity_type = 6;
+}
+
+message GetAuditTrailRequest {
+  string                    ontology_id = 1;
+  string                    entity_id   = 2; // Optional: filter to a single entity.
+  google.protobuf.Timestamp start_time  = 3;
+  google.protobuf.Timestamp end_time    = 4;
+  int32                     page_size   = 5;
+  string                    page_token  = 6;
+}
+
+message GetAuditTrailResponse {
+  repeated AuditEntry entries         = 1;
+  string              next_page_token = 2;
+}
+
+message AuditEntry {
+  string                    id          = 1;
+  string                    ontology_id = 2;
+  string                    entity_id   = 3;
+  string                    action      = 4; // e.g. CREATE, UPDATE, DELETE.
+  string                    actor       = 5;
+  google.protobuf.Timestamp timestamp   = 6;
+  string                    details     = 7; // JSON-encoded change diff.
+}

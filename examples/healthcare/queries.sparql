@@ -1,0 +1,155 @@
+# =============================================================================
+# LOGOS Healthcare FHIR - Sample SPARQL Queries
+# =============================================================================
+# These queries demonstrate SPARQL patterns that LOGOS translates to Databricks
+# SQL against Unity Catalog tables via the ontology bindings.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Query 1: List all patients with their encounters
+# Traverses the patient_has_encounter relationship to join patients and encounters.
+# -----------------------------------------------------------------------------
+PREFIX fhir: <https://logos.dev/ontologies/healthcare/fhir/>
+
+SELECT ?patient_name ?patient_mrn ?encounter_date ?encounter_type ?facility
+WHERE {
+  ?patient a fhir:Patient ;
+           fhir:name ?patient_name ;
+           fhir:mrn ?patient_mrn ;
+           fhir:active true .
+
+  ?patient fhir:patient_has_encounter ?encounter .
+
+  ?encounter a fhir:Encounter ;
+             fhir:date ?encounter_date ;
+             fhir:type ?encounter_type ;
+             fhir:facility ?facility ;
+             fhir:status ?status .
+
+  FILTER(?status != "cancelled" && ?status != "entered-in-error")
+}
+ORDER BY ?patient_name DESC(?encounter_date)
+
+# -----------------------------------------------------------------------------
+# Query 2: Find diagnoses by date range
+# Filters diagnoses within a specified date window, including severity.
+# -----------------------------------------------------------------------------
+PREFIX fhir: <https://logos.dev/ontologies/healthcare/fhir/>
+
+SELECT ?diagnosis_code ?description ?severity ?diagnosis_date ?patient_name
+WHERE {
+  ?diagnosis a fhir:Diagnosis ;
+             fhir:code ?diagnosis_code ;
+             fhir:description ?description ;
+             fhir:severity ?severity ;
+             fhir:date ?diagnosis_date .
+
+  ?encounter fhir:encounter_results_in_diagnosis ?diagnosis ;
+             a fhir:Encounter ;
+             fhir:patient_id ?patient_id .
+
+  ?patient a fhir:Patient ;
+           fhir:id ?patient_id ;
+           fhir:name ?patient_name .
+
+  FILTER(?diagnosis_date >= "2024-01-01"^^xsd:date &&
+         ?diagnosis_date <= "2024-12-31"^^xsd:date)
+}
+ORDER BY DESC(?diagnosis_date) ?severity
+
+# -----------------------------------------------------------------------------
+# Query 3: Provider encounter summary
+# Aggregates encounter counts and types per provider and department.
+# -----------------------------------------------------------------------------
+PREFIX fhir: <https://logos.dev/ontologies/healthcare/fhir/>
+
+SELECT ?provider_name ?specialty ?department
+       (COUNT(?encounter) AS ?encounter_count)
+       (COUNT(DISTINCT ?patient) AS ?unique_patients)
+WHERE {
+  ?provider a fhir:Provider ;
+            fhir:name ?provider_name ;
+            fhir:specialty ?specialty ;
+            fhir:department ?department ;
+            fhir:active true .
+
+  ?provider fhir:provider_performs_encounter ?encounter .
+
+  ?encounter a fhir:Encounter ;
+             fhir:patient_id ?patient_id ;
+             fhir:status "finished" .
+
+  ?patient a fhir:Patient ;
+           fhir:id ?patient_id .
+}
+GROUP BY ?provider_name ?specialty ?department
+ORDER BY DESC(?encounter_count)
+
+# -----------------------------------------------------------------------------
+# Query 4: Medication prescription join
+# Joins encounters with prescribed medications via the M:N relationship,
+# including prescription-specific edge properties.
+# -----------------------------------------------------------------------------
+PREFIX fhir: <https://logos.dev/ontologies/healthcare/fhir/>
+
+SELECT ?patient_name ?encounter_date ?medication_name ?dosage ?frequency ?route
+       ?prescription_date
+WHERE {
+  ?patient a fhir:Patient ;
+           fhir:name ?patient_name ;
+           fhir:active true .
+
+  ?patient fhir:patient_has_encounter ?encounter .
+
+  ?encounter a fhir:Encounter ;
+             fhir:date ?encounter_date ;
+             fhir:status "finished" .
+
+  ?prescription fhir:encounter_prescribes_medication ?encounter ;
+                fhir:encounter_prescribes_medication ?medication ;
+                fhir:prescription_date ?prescription_date .
+
+  ?medication a fhir:Medication ;
+              fhir:name ?medication_name ;
+              fhir:dosage ?dosage ;
+              fhir:frequency ?frequency ;
+              fhir:route ?route .
+}
+ORDER BY ?patient_name DESC(?prescription_date)
+
+# -----------------------------------------------------------------------------
+# Query 5: PHI-aware query with FILTER
+# Demonstrates querying sensitive fields with explicit PHI-level filtering.
+# This query would trigger the phi_access_audit rule in LOGOS governance.
+# Only accessible to users with HIPAA-authorized roles.
+# -----------------------------------------------------------------------------
+PREFIX fhir: <https://logos.dev/ontologies/healthcare/fhir/>
+PREFIX logos: <https://logos.dev/governance/>
+
+SELECT ?patient_name ?mrn ?dob ?insurance_id ?gender ?provider_name
+WHERE {
+  # Access PHI fields - triggers audit logging
+  ?patient a fhir:Patient ;
+           fhir:name ?patient_name ;
+           fhir:mrn ?mrn ;
+           fhir:dob ?dob ;
+           fhir:insurance_id ?insurance_id ;
+           fhir:gender ?gender ;
+           fhir:active true .
+
+  # Join to assigned provider
+  ?patient fhir:patient_assigned_to_provider ?provider .
+
+  ?provider a fhir:Provider ;
+            fhir:name ?provider_name ;
+            fhir:active true .
+
+  # Filter: only patients with insurance and specific gender
+  FILTER(BOUND(?insurance_id) && ?gender = "female")
+
+  # Governance annotation: PHI access justification
+  # LOGOS will enforce that the calling principal has hipaa_authorized role
+  # and log this access to the audit trail automatically.
+}
+ORDER BY ?patient_name
+LIMIT 100

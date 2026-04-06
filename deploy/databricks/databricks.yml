@@ -1,0 +1,37 @@
+# Copyright 2024 The LOGOS Authors
+# Licensed under the Apache License, Version 2.0
+
+bundle:
+  name: logos
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for LOGOS metadata
+    default: logos_data
+  schema:
+    description: Unity Catalog schema for LOGOS tables
+    default: logos
+  admin_user:
+    description: Databricks user or service principal with admin permissions
+
+resources:
+  apps:
+    logos:
+      name: logos
+      description: "LOGOS - Language-Oriented Graph Operating System"
+      source_code_path: ../..
+      config:
+        command:
+          - "./logos-server"
+          - "--config"
+          - "/app/config.yaml"
+        env:
+          - name: LOGOS_CATALOG
+            value: ${var.catalog}
+          - name: LOGOS_SCHEMA
+            value: ${var.schema}
+          - name: LOGOS_DATABRICKS_HOST
+            value_from: databricks
+      permissions:
+        - user_name: ${var.admin_user}
+          level: CAN_MANAGE

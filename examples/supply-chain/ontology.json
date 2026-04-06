@@ -1,0 +1,574 @@
+{
+  "id": "supply-chain-ontology",
+  "name": "Supply Chain Ontology",
+  "namespace": "https://logos.dev/ontologies/supply-chain",
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "description": "Supply chain management ontology covering suppliers, products, orders, shipments, and warehouses for end-to-end visibility.",
+  "created_at": "2024-03-01T00:00:00Z",
+  "updated_at": "2024-03-01T00:00:00Z",
+  "created_by": "logos-admin",
+  "entity_types": [
+    {
+      "id": "supplier",
+      "name": "Supplier",
+      "description": "An organization that provides goods or materials.",
+      "namespace": "https://logos.dev/ontologies/supply-chain/Supplier",
+      "properties": [
+        {
+          "id": "supplier_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique supplier identifier"
+        },
+        {
+          "id": "supplier_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Supplier company name"
+        },
+        {
+          "id": "supplier_country",
+          "name": "country",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Country of origin (ISO 3166-1 alpha-2)"
+        },
+        {
+          "id": "supplier_contact_email",
+          "name": "contact_email",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Primary contact email"
+        },
+        {
+          "id": "supplier_rating",
+          "name": "rating",
+          "data_type": "Float",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Supplier performance rating (0.0 - 5.0)",
+          "constraints": [
+            {
+              "type": "Range",
+              "expression": "0.0..5.0",
+              "message": "Rating must be between 0 and 5",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "supplier_active",
+          "name": "active",
+          "data_type": "Bool",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Whether the supplier is an active vendor",
+          "default_expr": "true"
+        },
+        {
+          "id": "supplier_lead_time_days",
+          "name": "lead_time_days",
+          "data_type": "Int",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Average lead time in days"
+        }
+      ],
+      "tags": ["vendor-management"],
+      "phi_level": "None"
+    },
+    {
+      "id": "sc_product",
+      "name": "Product",
+      "description": "A physical product or material tracked in the supply chain.",
+      "namespace": "https://logos.dev/ontologies/supply-chain/Product",
+      "properties": [
+        {
+          "id": "sc_product_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique product identifier (SKU)"
+        },
+        {
+          "id": "sc_product_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Product name"
+        },
+        {
+          "id": "sc_product_category",
+          "name": "category",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Product category"
+        },
+        {
+          "id": "sc_product_unit_cost",
+          "name": "unit_cost",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Cost per unit"
+        },
+        {
+          "id": "sc_product_weight_kg",
+          "name": "weight_kg",
+          "data_type": "Float",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Weight per unit in kilograms"
+        },
+        {
+          "id": "sc_product_active",
+          "name": "active",
+          "data_type": "Bool",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Whether the product is currently in catalog"
+        }
+      ],
+      "tags": ["inventory", "catalog"],
+      "phi_level": "None"
+    },
+    {
+      "id": "order",
+      "name": "Order",
+      "description": "A purchase order placed with a supplier for products.",
+      "namespace": "https://logos.dev/ontologies/supply-chain/Order",
+      "properties": [
+        {
+          "id": "order_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique order identifier"
+        },
+        {
+          "id": "order_supplier_id",
+          "name": "supplier_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Reference to the supplier",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "supplier.id",
+              "message": "Must reference a valid supplier",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "order_date",
+          "name": "order_date",
+          "data_type": "DateTime",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date the order was placed"
+        },
+        {
+          "id": "order_status",
+          "name": "status",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Order status",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(draft|submitted|confirmed|shipped|delivered|cancelled)$",
+              "message": "Status must be a valid order lifecycle state",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "order_total_amount",
+          "name": "total_amount",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Total order amount"
+        },
+        {
+          "id": "order_expected_delivery",
+          "name": "expected_delivery",
+          "data_type": "Date",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Expected delivery date"
+        }
+      ],
+      "tags": ["procurement"],
+      "phi_level": "None"
+    },
+    {
+      "id": "shipment",
+      "name": "Shipment",
+      "description": "A physical shipment transporting goods from supplier to warehouse.",
+      "namespace": "https://logos.dev/ontologies/supply-chain/Shipment",
+      "properties": [
+        {
+          "id": "shipment_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique shipment identifier"
+        },
+        {
+          "id": "shipment_tracking_number",
+          "name": "tracking_number",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Carrier tracking number"
+        },
+        {
+          "id": "shipment_carrier",
+          "name": "carrier",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Shipping carrier name"
+        },
+        {
+          "id": "shipment_status",
+          "name": "status",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Shipment status",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(pending|in_transit|customs|delivered|returned|lost)$",
+              "message": "Status must be a valid shipment state",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "shipment_ship_date",
+          "name": "ship_date",
+          "data_type": "DateTime",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date the shipment departed"
+        },
+        {
+          "id": "shipment_delivery_date",
+          "name": "delivery_date",
+          "data_type": "DateTime",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Actual delivery date"
+        },
+        {
+          "id": "shipment_warehouse_id",
+          "name": "warehouse_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Destination warehouse",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "warehouse.id",
+              "message": "Must reference a valid warehouse",
+              "severity": "Error"
+            }
+          ]
+        }
+      ],
+      "tags": ["logistics", "tracking"],
+      "phi_level": "None"
+    },
+    {
+      "id": "warehouse",
+      "name": "Warehouse",
+      "description": "A physical warehouse or distribution center where products are stored.",
+      "namespace": "https://logos.dev/ontologies/supply-chain/Warehouse",
+      "properties": [
+        {
+          "id": "warehouse_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique warehouse identifier"
+        },
+        {
+          "id": "warehouse_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Warehouse name"
+        },
+        {
+          "id": "warehouse_location",
+          "name": "location",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "City and country"
+        },
+        {
+          "id": "warehouse_capacity",
+          "name": "capacity",
+          "data_type": "Int",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Total storage capacity in units"
+        },
+        {
+          "id": "warehouse_current_utilization",
+          "name": "current_utilization",
+          "data_type": "Float",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Current utilization percentage (0.0 - 100.0)"
+        },
+        {
+          "id": "warehouse_active",
+          "name": "active",
+          "data_type": "Bool",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Whether the warehouse is operational"
+        }
+      ],
+      "tags": ["logistics", "inventory"],
+      "phi_level": "None"
+    }
+  ],
+  "rel_types": [
+    {
+      "id": "supplier_provides_product",
+      "name": "supplier_provides_product",
+      "description": "A supplier provides one or more products. A product may come from multiple suppliers.",
+      "source_type": "supplier",
+      "target_type": "sc_product",
+      "cardinality": "ManyToMany",
+      "inverse": "product_sourced_from_supplier",
+      "properties": [
+        {
+          "id": "supply_unit_price",
+          "name": "unit_price",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Price per unit from this supplier"
+        },
+        {
+          "id": "supply_min_order_qty",
+          "name": "min_order_quantity",
+          "data_type": "Int",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Minimum order quantity"
+        }
+      ],
+      "traversable": true
+    },
+    {
+      "id": "order_contains_product",
+      "name": "order_contains_product",
+      "description": "An order includes one or more products with quantities.",
+      "source_type": "order",
+      "target_type": "sc_product",
+      "cardinality": "ManyToMany",
+      "inverse": "product_in_order",
+      "properties": [
+        {
+          "id": "line_quantity",
+          "name": "quantity",
+          "data_type": "Int",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Quantity ordered"
+        },
+        {
+          "id": "line_unit_price",
+          "name": "unit_price",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Price per unit at time of order"
+        }
+      ],
+      "traversable": true
+    },
+    {
+      "id": "shipment_fulfills_order",
+      "name": "shipment_fulfills_order",
+      "description": "A shipment fulfills one or more orders. An order may be split across shipments.",
+      "source_type": "shipment",
+      "target_type": "order",
+      "cardinality": "ManyToMany",
+      "inverse": "order_fulfilled_by_shipment",
+      "traversable": true
+    },
+    {
+      "id": "warehouse_stores_product",
+      "name": "warehouse_stores_product",
+      "description": "A warehouse holds inventory for one or more products.",
+      "source_type": "warehouse",
+      "target_type": "sc_product",
+      "cardinality": "ManyToMany",
+      "inverse": "product_stored_in_warehouse",
+      "properties": [
+        {
+          "id": "inventory_quantity",
+          "name": "quantity_on_hand",
+          "data_type": "Int",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Current quantity on hand"
+        },
+        {
+          "id": "inventory_reorder_point",
+          "name": "reorder_point",
+          "data_type": "Int",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Quantity at which to trigger reorder"
+        }
+      ],
+      "traversable": true
+    }
+  ],
+  "rules": [
+    {
+      "id": "low_inventory_alert",
+      "name": "Low Inventory Alert",
+      "description": "Alert when warehouse inventory falls below reorder point.",
+      "condition": "?wh <warehouse_stores_product> ?inv . ?inv <quantity_on_hand> ?qty ; <reorder_point> ?rp . FILTER(?qty < ?rp)",
+      "action": {
+        "type": "Alert",
+        "config": {
+          "channel": "supply-chain-ops",
+          "severity": "medium",
+          "message": "Inventory below reorder point"
+        }
+      },
+      "enabled": true,
+      "schedule": "0 */4 * * *"
+    },
+    {
+      "id": "shipment_delay_detection",
+      "name": "Shipment Delay Detection",
+      "description": "Detect shipments that have exceeded expected delivery window.",
+      "condition": "?shipment a <Shipment> ; <status> 'in_transit' ; <ship_date> ?sd . FILTER(NOW() - ?sd > 'P14D'^^xsd:duration)",
+      "action": {
+        "type": "Notify",
+        "config": {
+          "channel": "logistics-team",
+          "message": "Shipment delayed beyond 14-day window"
+        }
+      },
+      "enabled": true,
+      "schedule": "0 8 * * *"
+    }
+  ],
+  "metadata": {
+    "domain": "supply-chain-management",
+    "standards": "GS1,EDI-X12",
+    "audit_enabled": "true",
+    "track_provenance": "true"
+  }
+}

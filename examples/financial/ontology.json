@@ -1,0 +1,595 @@
+{
+  "id": "financial-services-ontology",
+  "name": "Financial Services Ontology",
+  "namespace": "https://logos.dev/ontologies/financial",
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "description": "Financial services ontology covering accounts, transactions, customers, products, and risk assessments for regulatory compliance.",
+  "created_at": "2024-02-01T00:00:00Z",
+  "updated_at": "2024-02-01T00:00:00Z",
+  "created_by": "logos-admin",
+  "entity_types": [
+    {
+      "id": "account",
+      "name": "Account",
+      "description": "A financial account held by a customer, such as checking, savings, or investment.",
+      "namespace": "https://logos.dev/ontologies/financial/Account",
+      "properties": [
+        {
+          "id": "account_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique account identifier"
+        },
+        {
+          "id": "account_number",
+          "name": "account_number",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Account number (PII)"
+        },
+        {
+          "id": "account_type",
+          "name": "account_type",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Type of account",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(checking|savings|investment|credit|loan|mortgage)$",
+              "message": "Account type must be a recognized financial account type",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "account_balance",
+          "name": "balance",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Current account balance"
+        },
+        {
+          "id": "account_currency",
+          "name": "currency",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "ISO 4217 currency code",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^[A-Z]{3}$",
+              "message": "Currency must be a 3-letter ISO 4217 code",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "account_status",
+          "name": "status",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Account status",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(active|frozen|closed|dormant)$",
+              "message": "Status must be one of: active, frozen, closed, dormant",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "account_opened_date",
+          "name": "opened_date",
+          "data_type": "Date",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date the account was opened"
+        },
+        {
+          "id": "account_branch_id",
+          "name": "branch_id",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Branch where the account was opened"
+        }
+      ],
+      "tags": ["PII", "SOX", "core-entity"],
+      "phi_level": "None"
+    },
+    {
+      "id": "transaction",
+      "name": "Transaction",
+      "description": "A financial transaction on an account, including deposits, withdrawals, and transfers.",
+      "namespace": "https://logos.dev/ontologies/financial/Transaction",
+      "properties": [
+        {
+          "id": "transaction_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique transaction identifier"
+        },
+        {
+          "id": "transaction_account_id",
+          "name": "account_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Reference to the account",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "account.id",
+              "message": "Must reference a valid account",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "transaction_type",
+          "name": "transaction_type",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Type of transaction",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(deposit|withdrawal|transfer|payment|fee|interest|refund)$",
+              "message": "Transaction type must be recognized",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "transaction_amount",
+          "name": "amount",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Transaction amount"
+        },
+        {
+          "id": "transaction_currency",
+          "name": "currency",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "ISO 4217 currency code"
+        },
+        {
+          "id": "transaction_timestamp",
+          "name": "timestamp",
+          "data_type": "DateTime",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Transaction date and time"
+        },
+        {
+          "id": "transaction_description",
+          "name": "description",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Transaction description or memo"
+        },
+        {
+          "id": "transaction_status",
+          "name": "status",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Transaction status",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(pending|posted|reversed|failed)$",
+              "message": "Status must be one of: pending, posted, reversed, failed",
+              "severity": "Error"
+            }
+          ]
+        }
+      ],
+      "tags": ["SOX", "AML", "audit-trail"],
+      "phi_level": "None"
+    },
+    {
+      "id": "customer",
+      "name": "Customer",
+      "description": "An individual or organization that holds financial accounts.",
+      "namespace": "https://logos.dev/ontologies/financial/Customer",
+      "properties": [
+        {
+          "id": "customer_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique customer identifier"
+        },
+        {
+          "id": "customer_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Customer full name (PII)"
+        },
+        {
+          "id": "customer_type",
+          "name": "customer_type",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Individual or organization",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(individual|organization)$",
+              "message": "Customer type must be individual or organization",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "customer_email",
+          "name": "email",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Contact email (PII)"
+        },
+        {
+          "id": "customer_phone",
+          "name": "phone",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Contact phone (PII)"
+        },
+        {
+          "id": "customer_tax_id",
+          "name": "tax_id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Tax identification number (PII - Restricted)"
+        },
+        {
+          "id": "customer_kyc_status",
+          "name": "kyc_status",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Know Your Customer verification status",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(pending|verified|failed|expired)$",
+              "message": "KYC status must be one of: pending, verified, failed, expired",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "customer_onboarded_date",
+          "name": "onboarded_date",
+          "data_type": "Date",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date customer was onboarded"
+        }
+      ],
+      "tags": ["PII", "KYC", "AML"],
+      "phi_level": "None"
+    },
+    {
+      "id": "product",
+      "name": "Product",
+      "description": "A financial product or service offered by the institution.",
+      "namespace": "https://logos.dev/ontologies/financial/Product",
+      "properties": [
+        {
+          "id": "product_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique product identifier"
+        },
+        {
+          "id": "product_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Product name"
+        },
+        {
+          "id": "product_category",
+          "name": "category",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Product category"
+        },
+        {
+          "id": "product_interest_rate",
+          "name": "interest_rate",
+          "data_type": "Float",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Annual interest rate"
+        },
+        {
+          "id": "product_active",
+          "name": "active",
+          "data_type": "Bool",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Whether the product is currently offered"
+        }
+      ],
+      "tags": ["catalog"],
+      "phi_level": "None"
+    },
+    {
+      "id": "risk",
+      "name": "Risk",
+      "description": "A risk assessment or score associated with a customer for AML/fraud purposes.",
+      "namespace": "https://logos.dev/ontologies/financial/Risk",
+      "properties": [
+        {
+          "id": "risk_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique risk assessment identifier"
+        },
+        {
+          "id": "risk_customer_id",
+          "name": "customer_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Reference to the customer",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "customer.id",
+              "message": "Must reference a valid customer",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "risk_score",
+          "name": "score",
+          "data_type": "Float",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Numeric risk score (0.0 - 100.0)",
+          "constraints": [
+            {
+              "type": "Range",
+              "expression": "0.0..100.0",
+              "message": "Risk score must be between 0 and 100",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "risk_category",
+          "name": "category",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Risk category",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(low|medium|high|critical)$",
+              "message": "Category must be one of: low, medium, high, critical",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "risk_assessed_date",
+          "name": "assessed_date",
+          "data_type": "DateTime",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "When the risk assessment was performed"
+        },
+        {
+          "id": "risk_model_version",
+          "name": "model_version",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Version of the risk scoring model used"
+        },
+        {
+          "id": "risk_factors",
+          "name": "factors",
+          "data_type": "JSON",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "JSON object of contributing risk factors"
+        }
+      ],
+      "tags": ["AML", "fraud", "compliance"],
+      "phi_level": "None"
+    }
+  ],
+  "rel_types": [
+    {
+      "id": "customer_owns_account",
+      "name": "customer_owns_account",
+      "description": "A customer owns one or more financial accounts.",
+      "source_type": "customer",
+      "target_type": "account",
+      "cardinality": "OneToMany",
+      "inverse": "account_owned_by_customer",
+      "traversable": true
+    },
+    {
+      "id": "account_has_transaction",
+      "name": "account_has_transaction",
+      "description": "An account has one or more transactions.",
+      "source_type": "account",
+      "target_type": "transaction",
+      "cardinality": "OneToMany",
+      "inverse": "transaction_on_account",
+      "traversable": true
+    },
+    {
+      "id": "transaction_for_product",
+      "name": "transaction_for_product",
+      "description": "A transaction may be associated with a financial product.",
+      "source_type": "transaction",
+      "target_type": "product",
+      "cardinality": "ManyToOne",
+      "inverse": "product_has_transactions",
+      "traversable": true
+    },
+    {
+      "id": "customer_has_risk_score",
+      "name": "customer_has_risk_score",
+      "description": "A customer has one or more risk assessments over time.",
+      "source_type": "customer",
+      "target_type": "risk",
+      "cardinality": "OneToMany",
+      "inverse": "risk_for_customer",
+      "traversable": true
+    }
+  ],
+  "rules": [
+    {
+      "id": "aml_suspicious_transaction",
+      "name": "AML Suspicious Transaction",
+      "description": "Flag transactions exceeding threshold for AML reporting.",
+      "condition": "?tx a <Transaction> ; <amount> ?amount . FILTER(?amount > 10000)",
+      "action": {
+        "type": "Alert",
+        "config": {
+          "channel": "aml-compliance",
+          "severity": "high"
+        }
+      },
+      "enabled": true,
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "id": "kyc_expiry_check",
+      "name": "KYC Expiry Check",
+      "description": "Notify when customer KYC status has expired.",
+      "condition": "?customer a <Customer> ; <kyc_status> 'expired'",
+      "action": {
+        "type": "Notify",
+        "config": {
+          "channel": "compliance-team",
+          "message": "Customer KYC has expired and needs renewal"
+        }
+      },
+      "enabled": true,
+      "schedule": "0 8 * * *"
+    }
+  ],
+  "metadata": {
+    "compliance": "SOX,AML,KYC",
+    "regulatory_framework": "Basel III",
+    "audit_enabled": "true",
+    "data_classification": "confidential",
+    "retention_years": "7"
+  }
+}

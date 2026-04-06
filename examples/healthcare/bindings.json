@@ -1,0 +1,111 @@
+[
+  {
+    "id": "binding-patient",
+    "entity_type_id": "patient",
+    "catalog_name": "healthcare",
+    "schema_name": "clinical",
+    "table_name": "patients",
+    "column_mappings": [
+      { "property_id": "patient_id", "column_name": "patient_id" },
+      { "property_id": "patient_ssn", "column_name": "ssn", "expression": "CAST(ssn AS STRING)" },
+      { "property_id": "patient_mrn", "column_name": "medical_record_number" },
+      { "property_id": "patient_dob", "column_name": "date_of_birth" },
+      { "property_id": "patient_name", "column_name": "full_name", "expression": "CONCAT(first_name, ' ', last_name)" },
+      { "property_id": "patient_address", "column_name": "street_address" },
+      { "property_id": "patient_phone", "column_name": "phone_number" },
+      { "property_id": "patient_email", "column_name": "email_address" },
+      { "property_id": "patient_insurance_id", "column_name": "insurance_member_id" },
+      { "property_id": "patient_gender", "column_name": "gender" },
+      { "property_id": "patient_blood_type", "column_name": "blood_type" },
+      { "property_id": "patient_emergency_contact", "column_name": "emergency_contact_info" },
+      { "property_id": "patient_active", "column_name": "is_active" }
+    ],
+    "filter_expr": "is_active = true OR is_active = false",
+    "refresh_policy": {
+      "schedule": "0 */6 * * *",
+      "mode": "incremental"
+    }
+  },
+  {
+    "id": "binding-encounter",
+    "entity_type_id": "encounter",
+    "catalog_name": "healthcare",
+    "schema_name": "clinical",
+    "table_name": "encounters",
+    "column_mappings": [
+      { "property_id": "encounter_id", "column_name": "encounter_id" },
+      { "property_id": "encounter_patient_id", "column_name": "patient_id" },
+      { "property_id": "encounter_provider_id", "column_name": "provider_id" },
+      { "property_id": "encounter_date", "column_name": "encounter_datetime" },
+      { "property_id": "encounter_type", "column_name": "encounter_type" },
+      { "property_id": "encounter_status", "column_name": "status" },
+      { "property_id": "encounter_facility", "column_name": "facility_name" },
+      { "property_id": "encounter_notes", "column_name": "clinical_notes" }
+    ],
+    "refresh_policy": {
+      "schedule": "0 */2 * * *",
+      "mode": "incremental"
+    }
+  },
+  {
+    "id": "binding-diagnosis",
+    "entity_type_id": "diagnosis",
+    "catalog_name": "healthcare",
+    "schema_name": "clinical",
+    "table_name": "diagnoses",
+    "column_mappings": [
+      { "property_id": "diagnosis_id", "column_name": "diagnosis_id" },
+      { "property_id": "diagnosis_encounter_id", "column_name": "encounter_id" },
+      { "property_id": "diagnosis_code", "column_name": "icd10_code" },
+      { "property_id": "diagnosis_description", "column_name": "diagnosis_description" },
+      { "property_id": "diagnosis_severity", "column_name": "severity_level" },
+      { "property_id": "diagnosis_date", "column_name": "diagnosis_date" }
+    ],
+    "refresh_policy": {
+      "schedule": "0 */4 * * *",
+      "mode": "incremental"
+    }
+  },
+  {
+    "id": "binding-provider",
+    "entity_type_id": "provider",
+    "catalog_name": "healthcare",
+    "schema_name": "administrative",
+    "table_name": "providers",
+    "column_mappings": [
+      { "property_id": "provider_id", "column_name": "provider_id" },
+      { "property_id": "provider_name", "column_name": "full_name", "expression": "CONCAT(first_name, ' ', last_name)" },
+      { "property_id": "provider_specialty", "column_name": "medical_specialty" },
+      { "property_id": "provider_npi", "column_name": "npi_number" },
+      { "property_id": "provider_license", "column_name": "license_number" },
+      { "property_id": "provider_email", "column_name": "email" },
+      { "property_id": "provider_phone", "column_name": "phone" },
+      { "property_id": "provider_department", "column_name": "department_name" },
+      { "property_id": "provider_active", "column_name": "is_active" }
+    ],
+    "refresh_policy": {
+      "schedule": "0 0 * * *",
+      "mode": "full"
+    }
+  },
+  {
+    "id": "binding-medication",
+    "entity_type_id": "medication",
+    "catalog_name": "healthcare",
+    "schema_name": "pharmacy",
+    "table_name": "medications",
+    "column_mappings": [
+      { "property_id": "medication_id", "column_name": "medication_id" },
+      { "property_id": "medication_name", "column_name": "drug_name" },
+      { "property_id": "medication_dosage", "column_name": "dosage_strength" },
+      { "property_id": "medication_frequency", "column_name": "administration_frequency" },
+      { "property_id": "medication_route", "column_name": "route_of_admin" },
+      { "property_id": "medication_start_date", "column_name": "start_date" },
+      { "property_id": "medication_end_date", "column_name": "end_date" }
+    ],
+    "refresh_policy": {
+      "schedule": "0 */3 * * *",
+      "mode": "incremental"
+    }
+  }
+]

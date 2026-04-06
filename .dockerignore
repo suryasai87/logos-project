@@ -1,0 +1,10 @@
+.git
+node_modules
+bin
+coverage.out
+docs
+test
+bench
+.github
+*.md
+!README.md

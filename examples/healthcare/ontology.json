@@ -1,0 +1,742 @@
+{
+  "id": "healthcare-fhir-ontology",
+  "name": "Healthcare FHIR Ontology",
+  "namespace": "https://logos.dev/ontologies/healthcare/fhir",
+  "version": {
+    "major": 1,
+    "minor": 0,
+    "patch": 0
+  },
+  "description": "HIPAA-compliant healthcare ontology based on FHIR R4 standards, covering patients, encounters, diagnoses, providers, and medications.",
+  "created_at": "2024-01-15T00:00:00Z",
+  "updated_at": "2024-01-15T00:00:00Z",
+  "created_by": "logos-admin",
+  "entity_types": [
+    {
+      "id": "patient",
+      "name": "Patient",
+      "description": "A person receiving healthcare services. Contains PHI fields requiring HIPAA audit controls.",
+      "namespace": "https://logos.dev/ontologies/healthcare/fhir/Patient",
+      "properties": [
+        {
+          "id": "patient_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique patient identifier"
+        },
+        {
+          "id": "patient_ssn",
+          "name": "ssn",
+          "data_type": "String",
+          "required": false,
+          "unique": true,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Social Security Number (PHI - Restricted)",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^\\d{3}-\\d{2}-\\d{4}$",
+              "message": "SSN must match format XXX-XX-XXXX",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "patient_mrn",
+          "name": "mrn",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Medical Record Number (PHI - High)"
+        },
+        {
+          "id": "patient_dob",
+          "name": "dob",
+          "data_type": "Date",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Date of birth (PHI - High)"
+        },
+        {
+          "id": "patient_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Full legal name (PHI - High)"
+        },
+        {
+          "id": "patient_address",
+          "name": "address",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Residential address (PHI - High)"
+        },
+        {
+          "id": "patient_phone",
+          "name": "phone",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Phone number (PHI - Medium)",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^\\+?[1-9]\\d{1,14}$",
+              "message": "Phone must be in E.164 format",
+              "severity": "Warning"
+            }
+          ]
+        },
+        {
+          "id": "patient_email",
+          "name": "email",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Email address (PHI - Medium)",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+              "message": "Invalid email format",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "patient_insurance_id",
+          "name": "insurance_id",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": true,
+          "description": "Insurance member ID (PHI - High)"
+        },
+        {
+          "id": "patient_gender",
+          "name": "gender",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Administrative gender per FHIR ValueSet",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(male|female|other|unknown)$",
+              "message": "Gender must be one of: male, female, other, unknown",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "patient_blood_type",
+          "name": "blood_type",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "ABO/Rh blood type",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(A|B|AB|O)[+-]$",
+              "message": "Blood type must match ABO/Rh format (e.g., O+, AB-)",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "patient_emergency_contact",
+          "name": "emergency_contact",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Emergency contact information (PHI - Medium)"
+        },
+        {
+          "id": "patient_active",
+          "name": "active",
+          "data_type": "Bool",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Whether the patient record is active",
+          "default_expr": "true"
+        }
+      ],
+      "tags": ["PHI", "HIPAA", "FHIR-R4", "core-entity"],
+      "phi_level": "Restricted"
+    },
+    {
+      "id": "encounter",
+      "name": "Encounter",
+      "description": "A clinical interaction between a patient and provider at a healthcare facility.",
+      "namespace": "https://logos.dev/ontologies/healthcare/fhir/Encounter",
+      "properties": [
+        {
+          "id": "encounter_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique encounter identifier"
+        },
+        {
+          "id": "encounter_patient_id",
+          "name": "patient_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Reference to the patient",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "patient.id",
+              "message": "Must reference a valid patient",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "encounter_provider_id",
+          "name": "provider_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Reference to the performing provider",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "provider.id",
+              "message": "Must reference a valid provider",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "encounter_date",
+          "name": "date",
+          "data_type": "DateTime",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date and time of encounter"
+        },
+        {
+          "id": "encounter_type",
+          "name": "type",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Encounter type (e.g., inpatient, outpatient, emergency)",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(inpatient|outpatient|emergency|observation|virtual)$",
+              "message": "Encounter type must be one of: inpatient, outpatient, emergency, observation, virtual",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "encounter_status",
+          "name": "status",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Current encounter status per FHIR EncounterStatus",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(planned|arrived|triaged|in-progress|onleave|finished|cancelled|entered-in-error)$",
+              "message": "Status must be a valid FHIR EncounterStatus value",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "encounter_facility",
+          "name": "facility",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Healthcare facility where encounter occurred"
+        },
+        {
+          "id": "encounter_notes",
+          "name": "notes",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": true,
+          "description": "Clinical notes (may contain PHI)"
+        }
+      ],
+      "tags": ["FHIR-R4", "clinical"],
+      "phi_level": "High"
+    },
+    {
+      "id": "diagnosis",
+      "name": "Diagnosis",
+      "description": "A clinical diagnosis associated with a patient encounter, coded using ICD-10.",
+      "namespace": "https://logos.dev/ontologies/healthcare/fhir/Diagnosis",
+      "properties": [
+        {
+          "id": "diagnosis_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique diagnosis identifier"
+        },
+        {
+          "id": "diagnosis_encounter_id",
+          "name": "encounter_id",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Reference to the encounter",
+          "constraints": [
+            {
+              "type": "ForeignKey",
+              "expression": "encounter.id",
+              "message": "Must reference a valid encounter",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "diagnosis_code",
+          "name": "code",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "ICD-10 diagnosis code",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^[A-Z][0-9]{2}(\\.[0-9A-Z]{1,4})?$",
+              "message": "Code must be valid ICD-10 format (e.g., E11.65, J18.9)",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "diagnosis_description",
+          "name": "description",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Human-readable diagnosis description"
+        },
+        {
+          "id": "diagnosis_severity",
+          "name": "severity",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Clinical severity level",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(mild|moderate|severe|critical)$",
+              "message": "Severity must be one of: mild, moderate, severe, critical",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "diagnosis_date",
+          "name": "date",
+          "data_type": "Date",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date of diagnosis"
+        }
+      ],
+      "tags": ["FHIR-R4", "clinical", "ICD-10"],
+      "phi_level": "Medium"
+    },
+    {
+      "id": "provider",
+      "name": "Provider",
+      "description": "A healthcare practitioner who delivers care to patients.",
+      "namespace": "https://logos.dev/ontologies/healthcare/fhir/Provider",
+      "properties": [
+        {
+          "id": "provider_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique provider identifier"
+        },
+        {
+          "id": "provider_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Provider full name"
+        },
+        {
+          "id": "provider_specialty",
+          "name": "specialty",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Medical specialty (e.g., cardiology, oncology)"
+        },
+        {
+          "id": "provider_npi",
+          "name": "npi",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "National Provider Identifier",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^\\d{10}$",
+              "message": "NPI must be exactly 10 digits",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "provider_license",
+          "name": "license",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Medical license number"
+        },
+        {
+          "id": "provider_email",
+          "name": "email",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Provider email address"
+        },
+        {
+          "id": "provider_phone",
+          "name": "phone",
+          "data_type": "String",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Provider phone number"
+        },
+        {
+          "id": "provider_department",
+          "name": "department",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Hospital department or practice group"
+        },
+        {
+          "id": "provider_active",
+          "name": "active",
+          "data_type": "Bool",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Whether the provider is currently active",
+          "default_expr": "true"
+        }
+      ],
+      "tags": ["FHIR-R4", "administrative"],
+      "phi_level": "None"
+    },
+    {
+      "id": "medication",
+      "name": "Medication",
+      "description": "A medication prescribed during or after a patient encounter.",
+      "namespace": "https://logos.dev/ontologies/healthcare/fhir/Medication",
+      "properties": [
+        {
+          "id": "medication_id",
+          "name": "id",
+          "data_type": "String",
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Unique medication identifier"
+        },
+        {
+          "id": "medication_name",
+          "name": "name",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Medication name (generic or brand)"
+        },
+        {
+          "id": "medication_dosage",
+          "name": "dosage",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Dosage amount and unit (e.g., 500mg)"
+        },
+        {
+          "id": "medication_frequency",
+          "name": "frequency",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Administration frequency (e.g., BID, TID, QD)"
+        },
+        {
+          "id": "medication_route",
+          "name": "route",
+          "data_type": "String",
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Route of administration (e.g., oral, IV, topical)",
+          "constraints": [
+            {
+              "type": "Pattern",
+              "expression": "^(oral|intravenous|intramuscular|subcutaneous|topical|inhalation|rectal|ophthalmic)$",
+              "message": "Route must be a valid administration route",
+              "severity": "Error"
+            }
+          ]
+        },
+        {
+          "id": "medication_start_date",
+          "name": "start_date",
+          "data_type": "Date",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date medication was first prescribed"
+        },
+        {
+          "id": "medication_end_date",
+          "name": "end_date",
+          "data_type": "Date",
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "Date medication was discontinued"
+        }
+      ],
+      "tags": ["FHIR-R4", "clinical", "RxNorm"],
+      "phi_level": "Low"
+    }
+  ],
+  "rel_types": [
+    {
+      "id": "patient_has_encounter",
+      "name": "patient_has_encounter",
+      "description": "A patient participates in one or more clinical encounters.",
+      "source_type": "patient",
+      "target_type": "encounter",
+      "cardinality": "OneToMany",
+      "inverse": "encounter_belongs_to_patient",
+      "traversable": true
+    },
+    {
+      "id": "encounter_results_in_diagnosis",
+      "name": "encounter_results_in_diagnosis",
+      "description": "An encounter may produce one or more diagnoses.",
+      "source_type": "encounter",
+      "target_type": "diagnosis",
+      "cardinality": "OneToMany",
+      "inverse": "diagnosis_from_encounter",
+      "traversable": true
+    },
+    {
+      "id": "provider_performs_encounter",
+      "name": "provider_performs_encounter",
+      "description": "A provider conducts one or more encounters.",
+      "source_type": "provider",
+      "target_type": "encounter",
+      "cardinality": "OneToMany",
+      "inverse": "encounter_performed_by_provider",
+      "traversable": true
+    },
+    {
+      "id": "encounter_prescribes_medication",
+      "name": "encounter_prescribes_medication",
+      "description": "An encounter may result in multiple medication prescriptions, and a medication may be prescribed across multiple encounters.",
+      "source_type": "encounter",
+      "target_type": "medication",
+      "cardinality": "ManyToMany",
+      "inverse": "medication_prescribed_in_encounter",
+      "properties": [
+        {
+          "id": "prescription_date",
+          "name": "prescription_date",
+          "data_type": "DateTime",
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "sensitive": false,
+          "description": "When the prescription was written"
+        },
+        {
+          "id": "prescription_quantity",
+          "name": "quantity",
+          "data_type": "Int",
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "sensitive": false,
+          "description": "Quantity prescribed"
+        }
+      ],
+      "traversable": true
+    },
+    {
+      "id": "patient_assigned_to_provider",
+      "name": "patient_assigned_to_provider",
+      "description": "A patient is assigned to a primary care provider.",
+      "source_type": "patient",
+      "target_type": "provider",
+      "cardinality": "ManyToOne",
+      "inverse": "provider_has_patients",
+      "traversable": true
+    }
+  ],
+  "rules": [
+    {
+      "id": "phi_access_audit",
+      "name": "PHI Access Audit",
+      "description": "All access to PHI-tagged fields must be logged for HIPAA compliance audit trail.",
+      "condition": "?entity <phi_level> ?level . FILTER(?level IN ('High', 'Restricted'))",
+      "action": {
+        "type": "Alert",
+        "config": {
+          "channel": "hipaa-audit-log",
+          "format": "json",
+          "include_accessor": "true",
+          "include_timestamp": "true"
+        }
+      },
+      "enabled": true,
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "id": "encounter_validation",
+      "name": "Encounter Validation",
+      "description": "Every encounter must reference a valid, active patient and an active provider.",
+      "condition": "?encounter a <Encounter> ; <patient_id> ?pid ; <provider_id> ?prid . ?patient a <Patient> ; <id> ?pid ; <active> ?pactive . ?provider a <Provider> ; <id> ?prid ; <practive> ?practive . FILTER(?pactive = true && ?practive = true)",
+      "action": {
+        "type": "Validate",
+        "config": {
+          "on_failure": "reject",
+          "message": "Encounter must reference active patient and provider"
+        }
+      },
+      "enabled": true
+    },
+    {
+      "id": "diagnosis_code_format",
+      "name": "Diagnosis Code Format",
+      "description": "All diagnosis codes must conform to ICD-10 format.",
+      "condition": "?diagnosis a <Diagnosis> ; <code> ?code . FILTER(!REGEX(?code, '^[A-Z][0-9]{2}(\\\\.[0-9A-Z]{1,4})?$'))",
+      "action": {
+        "type": "Alert",
+        "config": {
+          "channel": "data-quality",
+          "severity": "high",
+          "message": "Invalid ICD-10 diagnosis code detected"
+        }
+      },
+      "enabled": true,
+      "schedule": "0 * * * *"
+    }
+  ],
+  "metadata": {
+    "compliance": "HIPAA",
+    "standard": "FHIR-R4",
+    "fhir_version": "4.0.1",
+    "terminology_server": "https://tx.fhir.org/r4",
+    "audit_enabled": "true",
+    "encryption_at_rest": "AES-256",
+    "data_retention_days": "2555"
+  }
+}

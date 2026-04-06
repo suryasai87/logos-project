@@ -1,0 +1,331 @@
+[
+  {
+    "id": "shape-patient",
+    "target_class": "Patient",
+    "properties": [
+      {
+        "path": "id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1
+      },
+      {
+        "path": "ssn",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String",
+        "pattern": "^\\d{3}-\\d{2}-\\d{4}$"
+      },
+      {
+        "path": "mrn",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1
+      },
+      {
+        "path": "dob",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "Date"
+      },
+      {
+        "path": "name",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1,
+        "max_length": 256
+      },
+      {
+        "path": "address",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "phone",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String",
+        "pattern": "^\\+?[1-9]\\d{1,14}$"
+      },
+      {
+        "path": "email",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String",
+        "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      },
+      {
+        "path": "insurance_id",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "gender",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "in": ["male", "female", "other", "unknown"]
+      },
+      {
+        "path": "blood_type",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String",
+        "in": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+      },
+      {
+        "path": "emergency_contact",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "active",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "Bool"
+      }
+    ],
+    "constraints": [
+      {
+        "type": "Closed",
+        "value": "true"
+      }
+    ],
+    "severity": "Violation",
+    "message": "Patient entity must conform to FHIR R4 Patient resource shape with PHI tagging."
+  },
+  {
+    "id": "shape-encounter",
+    "target_class": "Encounter",
+    "properties": [
+      {
+        "path": "id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "patient_id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "node_shape": "shape-patient"
+      },
+      {
+        "path": "provider_id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "node_shape": "shape-provider"
+      },
+      {
+        "path": "date",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "DateTime"
+      },
+      {
+        "path": "type",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "in": ["inpatient", "outpatient", "emergency", "observation", "virtual"]
+      },
+      {
+        "path": "status",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "in": ["planned", "arrived", "triaged", "in-progress", "onleave", "finished", "cancelled", "entered-in-error"]
+      },
+      {
+        "path": "facility",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1
+      },
+      {
+        "path": "notes",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String"
+      }
+    ],
+    "severity": "Violation",
+    "message": "Encounter must have valid patient and provider references with required clinical fields."
+  },
+  {
+    "id": "shape-diagnosis",
+    "target_class": "Diagnosis",
+    "properties": [
+      {
+        "path": "id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "encounter_id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "node_shape": "shape-encounter"
+      },
+      {
+        "path": "code",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "pattern": "^[A-Z][0-9]{2}(\\.[0-9A-Z]{1,4})?$"
+      },
+      {
+        "path": "description",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1
+      },
+      {
+        "path": "severity",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "in": ["mild", "moderate", "severe", "critical"]
+      },
+      {
+        "path": "date",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "Date"
+      }
+    ],
+    "severity": "Violation",
+    "message": "Diagnosis must have a valid ICD-10 code and reference a valid encounter."
+  },
+  {
+    "id": "shape-provider",
+    "target_class": "Provider",
+    "properties": [
+      {
+        "path": "id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "name",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1,
+        "max_length": 256
+      },
+      {
+        "path": "specialty",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "npi",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "pattern": "^\\d{10}$"
+      },
+      {
+        "path": "license",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1
+      },
+      {
+        "path": "email",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      },
+      {
+        "path": "phone",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "department",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "active",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "Bool"
+      }
+    ],
+    "severity": "Violation",
+    "message": "Provider must have valid NPI and all required administrative fields."
+  },
+  {
+    "id": "shape-medication",
+    "target_class": "Medication",
+    "properties": [
+      {
+        "path": "id",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "name",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "min_length": 1
+      },
+      {
+        "path": "dosage",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "frequency",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String"
+      },
+      {
+        "path": "route",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "String",
+        "in": ["oral", "intravenous", "intramuscular", "subcutaneous", "topical", "inhalation", "rectal", "ophthalmic"]
+      },
+      {
+        "path": "start_date",
+        "min_count": 1,
+        "max_count": 1,
+        "datatype": "Date"
+      },
+      {
+        "path": "end_date",
+        "min_count": 0,
+        "max_count": 1,
+        "datatype": "Date"
+      }
+    ],
+    "severity": "Violation",
+    "message": "Medication must have valid dosage, frequency, and route of administration."
+  }
+]

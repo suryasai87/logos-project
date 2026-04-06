@@ -1,0 +1,18 @@
+# Copyright 2024 The LOGOS Authors
+# Licensed under the Apache License, Version 2.0
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "logos.fullname" . }}
+  labels:
+    {{- include "logos.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "logos.selectorLabels" . | nindent 4 }}

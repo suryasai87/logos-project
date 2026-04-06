@@ -1,0 +1,36 @@
+# Copyright 2024 The LOGOS Authors
+# Licensed under the Apache License, Version 2.0
+#
+# Default server configuration for Databricks Apps deployment.
+
+server:
+  host: 0.0.0.0
+  port: 8000
+  read_timeout: 30s
+  write_timeout: 30s
+  shutdown_timeout: 15s
+
+storage:
+  driver: unity_catalog
+  catalog: ${LOGOS_CATALOG:logos_data}
+  schema: ${LOGOS_SCHEMA:logos}
+
+auth:
+  provider: databricks
+  host: ${LOGOS_DATABRICKS_HOST}
+
+graph:
+  max_depth: 64
+  max_concurrent_walkers: 128
+  default_page_size: 100
+
+observability:
+  log_level: info
+  log_format: json
+  metrics_enabled: true
+  metrics_path: /metrics
+  trace_enabled: false
+
+ui:
+  enabled: true
+  static_dir: /app/ui
